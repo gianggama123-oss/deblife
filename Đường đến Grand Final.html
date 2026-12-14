@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Đường đến Grand Final</title>
+<meta name="claude:search" content="Game point-and-click giả lập sự nghiệp debate bằng tiếng Việt. Người chơi luyện kỹ năng, làm media, kết bạn, lập đội và thi giải Open, Major. Giao diện là sơ đồ các phòng bấm được.">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600&family=Bricolage+Grotesque:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#e9edf5;--card:#fff;--ink:#17203a;--mut:#596380;--gov:#2a49c9;--opp:#b93250;--gold:#f2c14e;--line:#c7cfe0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#111730;--card:#1b2342;--ink:#e8ecf8;--mut:#a3adcc;--gov:#8aa0ff;--opp:#ff8aa0;--line:#35406a}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#111730;--card:#1b2342;--ink:#e8ecf8;--mut:#a3adcc;--gov:#8aa0ff;--opp:#ff8aa0;--line:#35406a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Be Vietnam Pro",system-ui,sans-serif}
+main{max-width:1000px;margin:auto;padding:16px}
+h1,h2,h3{font-family:"Bricolage Grotesque",system-ui,sans-serif;line-height:1.25;margin:0 0 8px}
+button,input{font:inherit;color:inherit;border:1.5px solid var(--line);background:var(--card);border-radius:8px;padding:8px 12px}
+button{cursor:pointer}button:hover:not(:disabled){border-color:var(--gov)}button:disabled{opacity:.45;cursor:default}
+button:focus-visible{outline:3px solid var(--gold)}
+.shell{display:grid;grid-template-columns:180px minmax(0,1fr);gap:14px}nav{display:flex;flex-direction:column;gap:4px}nav button{text-align:left;font-weight:600}nav button.on{background:var(--gov);color:var(--bg)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:10px;align-items:start}.slots{display:flex;gap:8px;margin:8px 0}.slots div{flex:1;border:1.5px dashed var(--line);border-radius:8px;padding:12px 6px;text-align:center}
+.setup{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:12px}.setup input{width:100%;margin-bottom:8px}.tiles{max-height:60vh;overflow:auto;align-content:start;display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:10px}.tiles button{aspect-ratio:1;font-weight:600;font-size:18px}.tiles button.on{background:var(--gov);color:var(--bg)}@media(max-width:600px){.setup{grid-template-columns:minmax(0,1fr)}}
+.pow{position:relative;height:34px;background:var(--line);border-radius:6px;margin:30px 8px 20px}.pow i{position:absolute;top:0;height:100%;background:#2e9e5b}#ar{position:absolute;top:-28px;transform:translateX(-50%);font-style:normal;font-size:24px}#ar::after{content:'';position:absolute;left:50%;top:26px;height:36px;border-left:2px solid var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:13px}td{padding:4px 6px;border-bottom:1px solid var(--line)}tr.me{background:var(--line)}
+#clk{font-size:44px;text-align:center}
+@media(max-width:640px){.shell,.cols{grid-template-columns:minmax(0,1fr)}nav{flex-direction:row;flex-wrap:wrap}}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.item{background:var(--card);border-radius:10px;padding:12px;margin:8px 0}
+.mut{color:var(--mut);font-size:13px}
+.bar{display:grid;grid-template-columns:84px 1fr 28px;gap:8px;align-items:center;font-size:13px}
+.bar i{height:8px;background:var(--line);border-radius:4px;overflow:hidden}.bar b{display:block;height:100%;background:var(--gov)}
+.motion{border-left:6px solid var(--gov);border-right:6px solid var(--opp)}
+#log{border-bottom:3px solid var(--gold);padding:6px 0;min-height:38px}
+</style></head><body><main id="app"></main>
+<script>
+const SK=['Framing','Rebut','Weighing','Nghĩ case','Trình bày'];
+const SCHOOLS=[
+ {n:'Riddle A',d:'Cân bằng: đồng đội, luyện tập và danh tiếng đều ở mức khá.',train:1.15,rep:12,base:30,bond:40},
+ {n:'Riddle N',d:'Mạnh nhất: đồng đội giỏi sẵn, luyện tập hiệu quả nhất.',train:1.35,rep:20,base:42,bond:30},
+ {n:'Riddle C',d:'Dễ nổi tiếng và gắn bó: danh tiếng và độ thân thiết tăng nhanh hơn 60%.',train:1,rep:10,base:25,bond:50,rm:1.6,bm:1.6}];
+[['RA'],['RN'],['RC']].forEach(([a],i)=>{SCHOOLS[i].a=a;SCHOOLS[i].m='Miền Bắc'});
+// mỗi nhóm một hạng: [hạng, luyện, danh tiếng, trình độ đồng đội, thân thiết, 'Tắt,Tên,Miền;...']
+const REG={B:'Miền Bắc',T:'Miền Trung',N:'Miền Nam'};
+[['A',1.2,24,43,30,'NVX,Chuyên Nhân Văn Xã,B;VRG,Chuyên Vịnh Rồng,B;NTX,Chuyên Nguyễn Trại Xanh,B;CCX,Chuyên Chè Xanh,B;LVU,Chuyên Lương Vân Tú,B;CND,Chính Nhân Debate,B;UHB,THPT Ứng Hoà Bình,B;HPN,Chuyên Hồng Phong Nam,B'],
+['B',1.15,17,37,36,'QSH,Chuyên Quý Đôn Sông Hàn,T;NHY,Chuyên Nguyễn Huyên,B;SPT,Chuyên Sư Phạm Thủ Đô,B;WST,Wellstream,B;HBT,Hoà Bình La Trăng,B;HTK,Huỳnh Thúc Khang,T;LKH,Chuyên Lam Kinh,T;NTD,Nguyễn Tất Đạt,B;PBN,Chuyên Phan Bội Ngọc,T;PCN,Phan Châu Trân,T;PNK,Phổ thông Năng Khiêm,N;HVG,Chuyên Hùng Vượng,B;QBM,Chuyên Quý Đôn Bình Minh,T;TYN,Chuyên Thái Yên,B;TPC,Chuyên Trần Phú Cảng,B;GH,Greenhill School,B;NQC,Ngô Quyết Hải Cảng,B;KHN,Chuyên Khoa Học Nhiên,B;NQD,Ngô Quyết Đồng Phương,N;OLP,Olympus,B;ADS,Addison,B;KLL,Kim Long Liên,B;HNC,Hòn Ngọc,B;VDA,Việt Đạo,B'],
+['C',1.1,11,31,42,'LNU,Lương Ngọc Quyên,B;QHG,Quốc Học Hương Giang,T;RVG,Riverside Grammar,B;TSC,Tia Sáng Chùa Bút,B;TSL,Tia Sáng Hoà Lạc,B;TSO,True South,B;VSS,Vinstar Times,B;LSN,Chuyên Lào Sơn,B;FTP,FTP Hà Nội,B;NHI,Nguyễn Hiển,T;GDV,Gia Định Viên,N;DNH,Đông Ngạc Hub,B'],
+['D',1.15,6,26,48,'LKT,Chuyên Lê Khuyết,T;AGS,Anglo School Hanoi,B;BGD,Chuyên Bắc Giang Đông,B;LVQ,Chuyên Thế Vinh Quang,N;CVT,Chu Văn Anh Thái,B;LTC,Chuyên Lý Tự Cường,N;LVN,Chuyên Lương Văn Chính,T;NDU,Nguyễn Dữ,B;NWS,Newstar,B;SMH,Sao Mai Hà Nội,B;NTB,Nguyễn Thượng Hiển,B;NTG,Nguyễn Tri Phong,T;NTH,Nguyễn Tất Thắng,B;PDG,Phan Đình Phong,B;PHI,Phan Huy Chí,B;TGY,Trà Giang Youth,T;LCS,Lion City School,T;TDM,Trần Đăng Minh,B;TSV,Tia Sáng Thành Vinh,T;VDT,Chuyên Võ Đại Tướng,T;XPG,Xuân Phong,B;DLC,Đa Lộc,B;HTY,Hàn Thuyền,B;QPD,Quý Đôn Phượng Đỏ,B;TNT,Thực Nghiệm Tây Đô,N;PMH,Phú Mỹ Hưng,N;VLG,Văn Lãng,B;NKH,Nguyễn Khuyến Sông Hàn,T;PHN,Phượng Hoàng Nam,N;KBC,Chuyên Kinh Bắc,B'],
+['Chưa xếp hạng',1.3,0,20,55,'BGG,Chuyên Biên Giang,B;VSP,Vinstar Imperial,B;CBH,Cầm Bá Thạch,T;CYT,Chu Văn Yên Thái,B;DLG,Chuyên Đại học Lam Giang,T;KHA,Khương Hạ,B;NBI,Nguyễn Bỉnh Khiên,B;QSN,Quang Trung Sông Hàn,T;QGD,Quang Trung Gò Đống,B;QOA,Quốc Oanh,B;TBN,Thạch Bản,B;THA,Thái Hoà An,N;NSV,Nguyễn Siêu Việt,B;OLN,Oxford Lĩnh Nam,B;YHA,Yên Hoa,B;HPC,Hồng Phong Đất Cảng,B;SYS,Hanoi Sydney School,B;NGH,Nguyễn Gia Thiện,B']]
+.forEach(([h,train,rep,base,bond,l])=>l.split(';').forEach(x=>{const [a,n,m]=x.split(',');SCHOOLS.push({a,n,h,m:REG[m],d:`${REG[m]}. ${h.length>1?h:'Hạng '+h}.`,train,rep,base,bond})}));
+let pick0=0;
+function info(i){pick0=i;const c=SCHOOLS[i];document.getElementById('info').innerHTML=`<h2>${c.n}</h2><p>${c.d}</p><p class="mut">Luyện tập x${c.train}<br>Danh tiếng ban đầu ${c.rep}<br>Trình độ đồng đội ${c.base}<br>Thân thiết ${c.bond||35}</p>${btn('Xác nhận (Start)',`start(${i})`)}`;document.querySelectorAll('.tiles button').forEach((b,k)=>b.className=k==i?'on':'')}
+function find(v){v=v.toLowerCase();document.querySelectorAll('.tiles button').forEach((b,i)=>b.hidden=![SCHOOLS[i].a,SCHOOLS[i].n,SCHOOLS[i].m,SCHOOLS[i].h&&'hạng '+SCHOOLS[i].h].join(' ').toLowerCase().includes(v))}
+const R=d=>d>0?Math.round(d*(SCHOOLS[S.sch].rm||1)):d,B=n=>Math.round(n*(SCHOOLS[S.sch].bm||1));
+const MATES=['Minh Anh','Quốc Bảo','Thu Hà','Gia Huy'];
+const OUT=[['Khánh Linh',1,15,30],['Đức Anh',2,25,20],['Bảo Ngọc',0,35,15],['Tuấn Kiệt',3,45,10],['Hải Yến',4,60,5],['Nhật Minh',2,80,0]];
+const RN=['Lotus Open','Sông Hồng IV','Sài Gòn Open','Hải Phòng Cup','Đà Nẵng Open','Phố Cổ IV'];
+const rn=(i,f)=>RN[(i+(S?S.season:0))%6]+' ('+f+')';
+// [tuần, tên, loại: 0 Open, 1 Major, 2 Tier 1, độ khó, số người]
+Object.defineProperty(globalThis,'TOURS',{get:()=>[[2,'New Home Debate Open (NHDO, WSDC)',1,40,3],[4,rn(0,'BP'),0,32,2],[6,'Vietnam BP (VBP)',1,50,2],[8,rn(1,'BP'),0,42,2],[10,'Co Nhue Championship (WSDC)',2,48,3],[12,'Wake up Championship (WUO, WSDC)',2,54,3],[14,rn(2,'WSDC'),0,48,3],[16,rn(3,'WSDC'),0,52,3],[18,'National Cup (WSDC)',1,66,3],[21,rn(4,'BP'),0,56,2],[23,rn(5,'WSDC'),0,58,3]]});
+const TYPE=['Open','Major','Tier 1'],mon=w=>'Tháng '+((10+Math.floor((w-1)/2))%12+1);
+let heat=0,rc=null,timer=0;
+const MOTIONS=['cấm quảng cáo nhắm vào trẻ em','bỏ xếp hạng học sinh trong lớp','đánh thuế nặng thời trang nhanh','cho phép bỏ phiếu từ 16 tuổi','buộc mạng xã hội công khai thuật toán','miễn học phí đại học','hạn chế xe máy ở trung tâm thành phố','trao giải thưởng cho AI sáng tác'];
+const WEAK=['Đối thủ định nghĩa motion rất hẹp và lệch.','Đối thủ đưa nhiều claim nhưng thiếu cơ chế.','Hai bên đều có lý, giám khảo cần biết cái nào quan trọng hơn.','Motion mới lạ, bench đối diện có vẻ bí ý tưởng.','Giám khảo đã mệt sau một ngày dài.'];
+const KEY='debate-career-v4';
+let S=null,view='home',match=null,msg='Chào mừng! Mỗi tuần bạn có 3 hành động.';
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+const rnd=n=>Math.floor(Math.random()*n),clamp=v=>Math.max(0,Math.min(100,Math.round(v)));
+const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const btn=(t,a,off)=>`<button onclick="${a}" ${off?'disabled':''}>${t}</button>`;
+const bars=s=>s.map((v,i)=>`<div class="bar"><span>${SK[i]}</span><i><b style="width:${v}%"></b></i>${v}</div>`).join('');
+const stats=(b,f)=>SK.map((_,i)=>clamp(b+rnd(10)+(i==f?18:0)));
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function start(k){
+ const c=SCHOOLS[k],name=document.getElementById('nm').value.trim()||'Tân binh';
+ S={name,sch:k,week:1,season:1,ap:3,rep:c.rep,titles:[],team:[],asked:[],done:false,me:stats(28,rnd(5)),
+ ppl:MATES.map((n,i)=>({n,in:1,sk:stats(c.base,i),rep:10,bond:c.bond||35}))
+ .concat(OUT.map(([n,f,r,b])=>({n,in:0,sk:stats(25+r/2,f),rep:r,bond:b})))};
+ save();render()}
+function tour(){return TOURS.find(t=>t[0]>=S.week)}
+function spend(){if(S.ap<1){msg='Hết hành động. Hãy sang tuần mới.';render();return false}S.ap--;return true}
+function gain(sk,i,a){const g=Math.max(1,Math.round(a*(1-sk[i]/120)));sk[i]=clamp(sk[i]+g);return g}
+function train(i){if(!spend())return;const g=gain(S.me,i,6*SCHOOLS[S.sch].train);msg=`Bạn luyện ${SK[i]}: +${g}.`;done()}
+function coach(p,i){if(!spend())return;const q=S.ppl[p],c=SCHOOLS[S.sch],g=gain(q.sk,i,8*c.train);q.bond=clamp(q.bond+B(6));msg=`Bạn kèm ${q.n} ${SK[i]}: +${g}, thân thiết +${B(6)}.`;done()}
+function peace(p){if(!spend())return;const q=S.ppl[p];q.hate--;msg=`Bạn chủ động làm hoà với ${q.n}.`;done()}
+function chat(p){if(!spend())return;const q=S.ppl[p];q.met=1;q.bond=clamp(q.bond+B(10+rnd(6)));msg=`Bạn đi cà phê với ${q.n}. Độ thân thiết: ${q.bond}.`;done()}
+function spar(p){if(!spend())return;const q=S.ppl[p];SK.forEach((_,i)=>{if(q.sk[i]>S.me[i])gain(S.me,i,3)});q.bond=clamp(q.bond+B(4));msg=`Đấu tập với ${q.n}: bạn học được từ những điểm họ mạnh hơn.`;done()}
+function media(k){if(!spend())return;let d;
+ if(k==0){d=2+Math.round(S.me[3]/12);msg='Bài phân tích case được chia sẻ'}
+ else if(k==1){d=1+Math.round(S.me[4]/9)-rnd(3);msg='Buổi livestream kết thúc'}
+ else{d=Math.random()<.55?14:-9;msg=d>0?'Hot take gây sốt':'Hot take bị phản ứng dữ dội';if(d<0)S.ppl.forEach(q=>q.bond=clamp(q.bond-3))}
+ d=R(d);S.rep=clamp(S.rep+d);msg+=`. Danh tiếng ${d>0?'+':''}${d}.`;done()}
+function odds(q){const t=tour();const hype=(q.n.length*7+t[0]*3)%31-15;
+ if(q.hate>=2)return 0;if(t[2]==1)return q.bond>=25?100:0;
+ return clamp(q.bond+(S.rep-q.rep)*.7+hype+20)}
+function invite(p){const q=S.ppl[p],t=tour(),need=t[4]-1;if(S.team.length>=need)return;
+ S.asked.push(p);if(rnd(100)<odds(q)){S.team.push(p);msg=`${q.n} đồng ý đấu ${t[1]} cùng bạn!`}else msg=`${q.n} từ chối lần này. Thử tăng thân thiết hoặc danh tiếng.`;done()}
+function next(){S.week++;S.ap=3;
+ const passed=TOURS.some(t=>t[0]==S.week-1);if(passed){S.team=[];S.asked=[];S.done=false}
+ if(S.week>24){S.week=1;S.season++;msg=`Mùa ${S.season} bắt đầu. Đối thủ mạnh hơn.`}else msg=`Tuần ${S.week}.`;roll();done()}
+const key=w=>S.season+'-'+w;
+function reg(w){S.reg=S.reg||{};S.reg[key(w)]=!S.reg[key(w)];msg=S.reg[key(w)]?'Đã đăng ký.':'Đã huỷ đăng ký.';done()}
+const TALK=[['Mình xem bạn thi rồi. Bạn dựng framing kiểu gì mà chắc vậy?',0],['Trận trước mình thua vì rebut. Bạn có mẹo gì không?',1],['Bạn nghĩ sao khi hai bên đều đúng? Weighing thế nào?',2]];
+function roll(){S.ev=null;if(S.rep<20||Math.random()>.45)return;const c=S.ppl.map((q,p)=>p).filter(p=>!S.ppl[p].in&&S.ppl[p].rep<=S.rep+30);if(c.length)S.ev={p:c[rnd(c.length)],spar:Math.random()<.5,t:rnd(3)}}
+function answer(a){const e=S.ev,q=S.ppl[e.p];S.ev=null;q.met=1;
+ if(a==0){q.bond=clamp(q.bond-3);msg=`Bạn từ chối ${q.n}. Thân thiết -3.`}
+ else if(e.spar){SK.forEach((_,i)=>gain(S.me,i,q.sk[i]>S.me[i]?4:1));q.bond=clamp(q.bond+B(8));msg=`Trận đấu tập với ${q.n} rất đáng giá: kỹ năng và thân thiết đều tăng.`}
+ else if(a==1){q.bond=clamp(q.bond+B(12));msg=`${q.n} quý sự thẳng thắn của bạn. Thân thiết +${B(12)}.`}
+ else{const i=TALK[e.t][1],g=gain(S.me,i,5);q.bond=clamp(q.bond+B(4));msg=`Bạn học được từ ${q.n}: ${SK[i]} +${g}.`}
+ done()}
+function surprise(){const e=S.ev;if(!e)return '';const q=S.ppl[e.p];if(e.after)return `<div class="item"><b>Sau trận với ${q.n}</b><div class="row">${btn('Bắt tay, khen đối thủ','post(1)')+btn('Rời phòng','post(0)')+btn('Cà khịa','post(2)')}</div></div>`;return `<div class="item motion"><h3>💬 ${q.n} vừa nhắn cho bạn</h3><p>“${e.spar?'Nghe danh bạn lâu rồi. Làm một trận đấu tập không?':TALK[e.t][0]}”</p><div class="row">${e.spar?btn('Nhận lời (không tốn hành động)','answer(1)'):btn('Chia sẻ cách của mình','answer(1)')+btn('Hỏi ngược lại để học','answer(2)')}${btn('Để khi khác','answer(0)')}</div></div>`}
+function calendar(){const h=S.hist||[];
+ return '<h2>Lịch mùa '+S.season+'</h2>'+TOURS.map(t=>{const w=t[0],r=h.find(x=>x.s==S.season&&x.w==w),on=S.reg&&S.reg[key(w)];
+ const st=r?r.r:w<S.week?'Không có kết quả':w==S.week&&S.done?'Đã thi':on?'Đã có slot '+btn('Huỷ đăng ký',`reg(${w})`):regBtn(t);
+ return `<div class="item row"><b>${mon(w)}: ${t[1]}</b><span class="mut">${TYPE[t[2]]}, tuần ${w}</span><span>${st}</span>${r&&r.d?btn('Xem standing',`sel=${w};render()`):''}</div>`}).join('')
+ +h.filter(x=>x.s==S.season&&x.w==sel&&x.d).map(x=>board(x.d,x.n)).join('')
+ +(h.some(x=>x.s<S.season)?'<h3>Các mùa trước</h3>'+h.filter(x=>x.s<S.season).map(x=>`<div class="mut">Mùa ${x.s}, ${x.n}: ${x.r}</div>`).join(''):'')}
+function done(){save();render()}
+function regBtn(t){const w=t[0];if(!t[2])return btn('Đăng ký đội',`reg(${w})`);const used=S.tried&&S.tried[key(w)]==S.week;return btn(used?'Hết slot, thử lại tuần sau':'Tranh slot',`race(${w})`,used)}
+function race(w){const t=TOURS.find(x=>x[0]==w),len=(t[2]==1?10:16)+S.rep/20;rc={w,t,len,z:15+rnd(70-len),sp:t[2]==1?850:1100,at:performance.now()};render();anim()}
+function pos(){const x=((performance.now()-rc.at)/rc.sp)%2;return x<1?x:2-x}
+function anim(){const e=document.getElementById('ar');if(!rc||!e)return;e.style.left=pos()*100+'%';requestAnimationFrame(anim)}
+function grab(){if(!rc)return;const p=pos()*100,k=key(rc.w);S.tried=S.tried||{};S.tried[k]=S.week;if(p>=rc.z&&p<=rc.z+rc.len){S.reg=S.reg||{};S.reg[k]=true;msg=`Trúng vạch xanh! Giành được slot ${rc.t[1]}.`}else msg='Trượt vạch xanh, slot đã vào tay đội khác.';rc=null;done()}
+function home(){const t=tour(),h=(S.hist||[]).slice(-4).reverse();return `<h2>Trang chủ</h2><div class="item"><h3>Giải kế tiếp</h3><p>${t?`${t[1]}, ${mon(t[0])}, tuần ${t[0]}`:'Đã hết giải trong mùa.'}</p>${btn('Đăng ký đội',"go('tour')")}</div><div class="item"><h3>Kết quả gần đây</h3>${h.map(x=>`<div>${x.n}: ${x.r}</div>`).join('')||'<p class="mut">Chưa thi giải nào.</p>'}</div>`}
+function post(a){const q=S.ppl[S.ev.p];S.ev=null;if(a==1){if(q.hate)q.hate--;q.met=1;q.bond=clamp(q.bond+B(6));msg=`Bạn bắt tay ${q.n} sau trận.`}else if(a==2){q.hate=(q.hate||0)+1;q.bond=clamp(q.bond-10);S.rep=clamp(S.rep+R(3));msg=`Bạn cà khịa ${q.n}. Được chú ý, nhưng thêm một kẻ thù.`}else msg='Bạn rời phòng đấu.';done()}
+const TN=['Phản Biện Xanh','Ba Chấm','Whip Cuối','Mở Đầu Vội','POI Liên Hoàn','Cơ Chế Đâu','Trà Đá Motion','Gov Bất Ổn','Opp Lì'],SP=['Hà Vy','Trung Kiên','Ngọc Lan','Đăng Khoa','Mai Chi','Hoàng Long','Phương Nhi','Tùng Lâm','Yến Nhi','Bá Duy','Thảo My','Quang Huy'];
+let sel=0;
+const mix=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]),pts=x=>Math.round(62+x/5+rnd(7));
+function setup(m){const D=m.t[3]+(S.season-1)*10,names=mix(TN),sp=mix(SP);let k=0;m.tn=S.tname.trim();
+ const mem=[[S.name,S.me],...S.team.map(p=>[S.ppl[p].n,S.ppl[p].sk])].map(([n,s])=>({n,str:s.reduce((a,b)=>a+b)/5,tot:0,c:0}));
+ m.tb=[{n:m.tn,me:1,w:0,st:'',s:mem}];
+ for(let i=0;i<7;i++){const str=D+rnd(13)-6;m.tb.push({n:names[i],w:0,st:'',str,s:Array.from({length:m.t[4]},()=>({n:sp[k++%12]+(k>12?' B':''),str:str+rnd(15)-7,tot:0,c:0}))})}}
+function pair(m){const me=m.tb[0];if(!m.ko){m.order=mix(m.tb).sort((a,b)=>b.w-a.w);m.ot=m.order[m.order.indexOf(me)^1]}else m.ot=mix(m.tb.filter(x=>!x.me&&x.w>=2&&!x.st))[0]}
+function speak(team,add){return team.s.map(p=>{const v=pts(p.str)+(team.me?heat:0);if(add){p.tot+=v;p.c++}return{n:p.n,v,team}})}
+const best=l=>l.reduce((a,b)=>b.v>a.v?b:a);
+const duel=(a,b)=>a.str+rnd(20)>b.str+rnd(20)?[a,b]:[b,a];
+function speakers(m){return m.tb.flatMap(t=>t.s.filter(p=>p.c).map(p=>({n:p.n,v:p.tot/p.c,team:t}))).sort((a,b)=>b.v-a.v)}
+function award(name,title){S.titles.push(`${title}: ${name}`);return ` 🎙️ ${name} giành ${title}.`}
+function score(m,win){const me=m.tb[0];m.note='';
+ if(m.r<=3){for(let i=0;i<8;i+=2){const a=m.order[i],b=m.order[i+1];(a.me?(win?a:b):b.me?(win?b:a):duel(a,b)[0]).w++}m.tb.forEach(t=>speak(t,true));
+  if(m.r==3){const top=speakers(m)[0];m.top=top.n;if(top.team.me){m.note=award(top.n,`Top Speaker ${m.t[1]} (mùa ${S.season})`);S.rep=clamp(S.rep+R(8));msg+=m.note}}}
+ else if(m.r==4){speak(me);speak(m.ot);if(!win){me.st='Bán kết';m.ot.st=''}else{m.ot.st='Bán kết';const o=m.tb.filter(x=>!x.me&&x!=m.ot&&x.w>=2);duel(o[0],o[1])[1].st='Bán kết'}}
+ else{const l=[...speak(me),...speak(m.ot)];(win?me:m.ot).st='Vô địch';(win?m.ot:me).st='Á quân';m.fl=best(l)}}
+function finish(m,win){const me=m.tb[0];
+ if(m.r<5){let f=mix(m.tb.filter(x=>!x.me&&x.w>=2&&(m.r!=4||x!=m.ot)));
+  if(m.r==4){const [a,b]=duel(f[0],f[1]);b.st='Bán kết';f=[m.ot,a]}else{const x=duel(f[0],f[1]),y=duel(f[2],f[3]);x[1].st=y[1].st='Bán kết';f=[x[0],y[0]]}
+  const [a,b]=duel(f[0],f[1]);a.st='Vô địch';b.st='Á quân';m.fl=best([...speak(a),...speak(b)])}
+ m.fb=m.fl.n;let t='';if(m.fl.team.me){t=award(m.fb,`Final Best ${m.t[1]} (mùa ${S.season})`);S.rep=clamp(S.rep+R(6))}
+ return{t,d:snap(m)}}
+function snap(m){const o={'Vô địch':3,'Á quân':2,'Bán kết':1};return{tb:[...m.tb].sort((a,b)=>(o[b.st]||0)-(o[a.st]||0)||b.w-a.w).map(x=>[x.n,x.w,x.st,x.me?1:0]),sp:speakers(m).slice(0,5).map(p=>[p.n,p.team.n,p.v.toFixed(1),p.team.me?1:0]),top:m.top,fb:m.fb}}
+function board(d,title){const row=(c,me)=>`<tr class="${me?'me':''}">${c.map(x=>`<td>${x}</td>`).join('')}</tr>`;
+ return `<div class="item"><h3>Standing: ${esc(title)}</h3><table>${d.tb.map((x,i)=>row([i+1,esc(x[0]),x[2],x[1]+' thắng'],x[3])).join('')}</table>${d.sp.length&&!d.ko?'<h3>Top người nói vòng bảng</h3><table>'+d.sp.map((p,i)=>row([i+1,esc(p[0]),esc(p[1]),p[2]],p[3])).join('')+'</table>':''}${d.top?`<p>Top Speaker vòng loại: <b>${esc(d.top)}</b></p>`:''}${d.fb?`<p>Final Best: <b>${esc(d.fb)}</b></p>`:''}</div>`}
+function play(){if(!(S.tname||'').trim()){msg='Hãy đặt tên đội trước khi vào giải.';render();return}const t=tour();match={t,r:0,w:0,ko:false};setup(match);round();render()}
+function round(){const c=S.ppl.map((q,p)=>p).filter(p=>!S.team.includes(p)&&!S.ppl[p].in);match.foe=c[rnd(c.length)];pair(match);match.weak=rnd(5);match.mo=MOTIONS[rnd(MOTIONS.length)];match.side=Math.random()<.5?'Ủng hộ':'Phản đối'}
+function pick(i){const m=match,team=[S.me,...S.team.map(p=>S.ppl[p].sk)];
+ const sk=SK.map((_,k)=>{const v=team.map(x=>x[k]);return .6*Math.max(...v)+.4*v.reduce((a,b)=>a+b)/v.length});
+ const bond=S.team.reduce((a,p)=>a+S.ppl[p].bond,0)/S.team.length;
+ const mine=.5*sk[i]+.5*sk.reduce((a,b)=>a+b)/5+(i==m.weak?12:0)+bond/12+rnd(17)-8+[0,3,8][heat]-(heat==2&&Math.random()<.25?12:0);
+ const opp=m.t[3]+(S.season-1)*10+m.r*3+rnd(11)-5+(S.ppl[m.foe].hate?5:0),win=mine>=opp;
+ m.r++;if(win)m.w++;
+ const before=m;
+ msg=`${win?'Thắng':'Thua'} (${Math.round(mine)} – ${Math.round(opp)}). ${i==m.weak?'Bạn đọc trận đúng.':'Trọng tâm trận này nên là '+SK[m.weak]+'.'}`;
+ gain(S.me,i,3);score(before,win);
+ const f=S.ppl[m.foe];if(Math.random()<[0,.15,.5][heat]){f.hate=(f.hate||0)+1;f.bond=clamp(f.bond-12);msg+=` ${f.n} phật ý vì bài nói của bạn.`}S.ev={p:m.foe,after:true};
+ let end=null;
+ if(!m.ko&&m.r==3){if(m.w<2)end='Bạn không break.';else{m.ko=true;msg+=' Bạn đã break vào bán kết!'}}
+ else if(m.ko&&!win)end=m.r==4?'Dừng chân ở bán kết.':'Á quân!';
+ else if(m.ko&&m.r==5){end='VÔ ĐỊCH!';S.titles.push(`${m.t[1]} (mùa ${S.season})`)}
+ if(end){const up=R((m.w*3+(m.r==5&&win?12:0))*[1,2,1.5][m.t[2]]);S.rep=clamp(S.rep+up);S.team.forEach(p=>(S.ppl[p].mate=1,S.ppl[p].bond=clamp(S.ppl[p].bond+B(8))));const aw=finish(m,win);S.done=true;(S.hist=S.hist||[]).push({s:S.season,w:m.t[0],n:m.t[1],r:end+m.note+aw.t,d:aw.d});match=null;msg+=aw.t;msg+=` ${end} Danh tiếng +${up}.`}else round();
+ done()}
+function reset(){if(view!='reset'){view='reset';render();return}S=null;view='tour';try{localStorage.removeItem(KEY)}catch(e){}render()}
+function person(q,p,extra){return `<div class="item"><h3>${q.n}</h3><div class="mut">${q.in?'Cùng đơn vị':'Đơn vị khác'} · Thân thiết ${q.bond} · Danh tiếng ${q.rep}</div>${bars(q.sk)}<div class="row">${extra}</div></div>`}
+function panel(){
+ if(view=='home')return home();
+ if(view=='train')return '<h2>Phòng luyện</h2><div class="item">'+bars(S.me)+'<div class="row">'+SK.map((n,i)=>btn('Luyện '+n,`train(${i})`,!S.ap)).join('')+'</div></div>';
+ if(view=='cal')return calendar();
+ if(view=='media')return '<h2>Góc media</h2><div class="item row">'+['Viết phân tích case','Livestream speech mẫu','Đăng hot take (rủi ro)'].map((n,i)=>btn(n,`media(${i})`,!S.ap)).join('')+'</div>';
+ if(view=='club')return `<h2>${SCHOOLS[S.sch].n}</h2><p class="mut">Kèm đồng đội để chuẩn bị cho Major.</p>`+S.ppl.map((q,p)=>q.in?person(q,p,SK.map((n,i)=>btn('Kèm '+n,`coach(${p},${i})`,!S.ap)).join('')):'').join('');
+ if(view=='cafe')return '<h2>Quán cà phê debater</h2><div class="cols"><div>'+S.ppl.map((q,p)=>q.in?'':person(q,p,btn('Nhắn tin, rủ cà phê',`chat(${p})`,!S.ap)+btn('Đấu tập',`spar(${p})`,!S.ap)+(q.hate?btn('Làm hoà',`peace(${p})`,!S.ap):''))).join('')+'</div><aside class="item"><h3>Mối quan hệ</h3>'+(S.ppl.filter(q=>q.mate||q.hate||q.met&&q.bond>=40).map(q=>`<p><b>${q.n}</b><br><span class="mut">${q.hate?(q.hate>1?'🔥 Ghét nhau':'⚡ Có xích mích'):[q.mate?'Team8 cũ':'',q.bond>=70?'Bạn thân':'Người quen'].filter(Boolean).join(', ')}, thân thiết ${q.bond}</span></p>`).join('')||'<p class="mut">Rủ ai đó cà phê để bắt đầu.</p>')+'</aside></div>';
+ const t=tour();
+ let h='<h2>Bảng giải đấu</h2>';
+ if(t){const need=t[4]-1,now=t[0]==S.week;
+  h+=`<div class="item motion"><h3>${t[1]}</h3>${TYPE[t[2]]}, đội ${t[4]} người. ${t[2]==1?'Chỉ lấy người cùng đơn vị.':'Tự rủ bất kỳ ai.'}<div class="mut">Diễn ra tuần ${t[0]}. 3 vòng loại, thắng 2 để break, rồi bán kết và chung kết.</div><div class="slots"><div>${esc(S.name)}</div>${Array.from({length:need},(_,i)=>`<div>${S.team[i]!=null?S.ppl[S.team[i]].n:'Chỗ trống'}</div>`).join('')}</div>${S.done?'<b>Bạn đã thi xong giải này.</b>':!(S.reg&&S.reg[key(t[0])])?regBtn(t):`<input aria-label="Tên đội" placeholder="Đặt tên đội" maxlength="24" value="${esc(S.tname||'')}" oninput="S.tname=this.value"> `+btn(now?'Vào thi đấu':'Chưa đến ngày thi','play()',!now||S.team.length<need)}</div>`;
+  if(!S.done&&S.team.length<need)h+=S.ppl.map((q,p)=>(t[2]==1&&!q.in)||S.team.includes(p)?'':`<div class="item row"><b>${q.n}</b><span class="mut">Cơ hội đồng ý ${odds(q)}%</span>${btn(S.asked.includes(p)?'Đã hỏi':'Mời vào đội',`invite(${p})`,S.asked.includes(p))}</div>`).join('')}
+ else h+='<p>Mùa giải đã hết. Sang tuần để bước vào mùa mới.</p>';
+ const L=(S.hist||[]).filter(x=>x.d).pop();return h+(L?board(L.d,L.n):'')+'<h3>Tủ cúp</h3><p>'+(S.titles.join(', ')||'Chưa có cúp. Vô địch một giải để đặt chiếc đầu tiên vào đây.')+'</p>'}
+function go(v){view=v;render()}
+function render(){const a=document.getElementById('app');
+ if(!S){a.innerHTML='<h1>Đường đến Grand Final</h1><div class="setup"><div><input id="nm" placeholder="Tên của bạn" aria-label="Tên của bạn" maxlength="20"><input type="search" placeholder="Tìm đơn vị…" aria-label="Tìm đơn vị" oninput="find(this.value)"><div class="tiles">'+SCHOOLS.map((c,i)=>`<button title="${c.n}" onclick="info(${i})">${c.a}${c.h?`<br><small>${c.h.length>1?'–':c.h}</small>`:''}</button>`).join('')+'</div><p class="mut">Chọn đơn vị</p></div><aside class="item" id="info"></aside></div>';info(pick0);return}
+ const head=`<h1>${esc(S.name)}</h1><div class="row"><b>Mùa ${S.season}, ${mon(S.week)}, tuần ${S.week}/24</b><span>⚡ ${S.ap}/3 hành động</span><span>⭐ Danh tiếng ${S.rep}</span></div><p id="log" role="status">${msg}</p>`;
+ if(rc){a.innerHTML=`<h2>Tranh slot: ${rc.t[1]}</h2><p>Bấm khi mũi tên nằm trong vạch xanh. Bạn chỉ có một lần bấm.</p><div class="item"><div class="pow"><i style="left:${rc.z}%;width:${rc.len}%"></i><i id="ar" style="background:none;height:auto">▼</i></div><button style="width:100%;padding:24px" onpointerdown="grab()" onkeydown="if(event.key==' '||event.key=='Enter')grab()">Gửi form đăng ký</button></div>`;return}
+ if(match){a.innerHTML=head+surprise()+`<h2>${match.t[1]}: ${match.ko?(match.r==3?'Bán kết':'Chung kết'):'Vòng '+(match.r+1)}</h2><div class="item motion"><h3>Chúng tôi sẽ ${match.mo}</h3><p>Bên bạn: ${match.side}. ${WEAK[match.weak]}</p><p>${esc(match.tn)} gặp <b>${match.ot.n}</b> (có ${S.ppl[match.foe].n})</p><div class="row">Giọng điệu: ${['Ôn hoà','Thẳng thắn','Gay gắt'].map((n,i)=>btn((heat==i?'✓ ':'')+n,`heat=${i};render()`)).join('')}</div><p class="mut">Càng gắt càng dễ ghi điểm, nhưng dễ gây thù. Đội bạn dồn sức vào đâu?</p><div class="row">${SK.map((n,i)=>btn(n,`pick(${i})`)).join('')}</div></div>${board({...snap(match),ko:match.ko},match.t[1])}`;return}
+ a.innerHTML=head+'<div class="shell"><nav>'+[['home','🏠','Trang chủ'],['tour','🏆','Đăng ký đội'],['cal','📅','Lịch giải'],['train','📚','Phòng luyện'],['media','📱','Media'],['club','🏫','Đơn vị'],['cafe','☕','Cà phê']].map(([v,e,n])=>`<button class="${view==v?'on':''}" onclick="go('${v}')">${e} ${n}</button>`).join('')+btn('Tiếp tục ▶','next()')+btn(view=='reset'?'Bấm lần nữa để xoá':'Chơi lại từ đầu','reset()')+'</nav><section>'+surprise()+panel()+'</section></div>'}
+render();
+</script></body></html>
